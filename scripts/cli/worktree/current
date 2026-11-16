@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "${BASH_SOURCE[0]%/*}" && pwd)"
+# shellcheck source=../lib/common.sh
+. "$SCRIPT_DIR/../lib/common.sh"
+
+# tt worktree current — Print the name of the worktree containing the CWD.
+#
+# Walks up from the current working directory to the enclosing workspace and
+# prints its workspace name. Fails when the CWD is outside every workspace, or
+# when the enclosing workspace is the canonical repository.
+#
+# Usage:
+#   tt worktree current
+#
+# Options:
+#   -h, --help    Show this help.
+
+readonly SCRIPT_NAME="${0##*/}"
+
+usage() {
+  cat <<EOF
+Usage: ${COMMAND_NAME:-$SCRIPT_NAME}
+
+Print the name of the dedicated worktree containing the current directory.
+
+The name is the one listed in the NAME column of 'tt worktree list' and
+accepted by 'tt worktree show --name'. Exits with an error when the current
+directory is not inside a worktree, or is inside the canonical repository.
+
+Options:
+  -h, --help    Show this help
+
+Examples:
+  ${COMMAND_NAME:-$SCRIPT_NAME}
+
+EOF
+}
+
+main() {
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      -h|--help) usage; exit 0 ;;
+      *)
+        usage >&2; exit 1 ;;
+    esac
+  done
+
+  local worktree_path
+  if ! worktree_path="$(_worktree__find_current)"; then
+    _ui__log "Error: Not inside a worktree"
+    exit 1
+  fi
+  worktree_path="$(_path__resolve_symlinks "$worktree_path")"
+
+  local canonical_repo
+  if ! canonical_repo="$(_worktree__resolve_repository_path "$worktree_path")"; then
+    _ui__log "Error: Could not resolve the repository root for '$worktree_path'"
+    exit 1
+  fi
+
+  if [[ "$worktree_path" == "$canonical_repo" ]]; then
+    _ui__log "Error: The current directory is in the canonical repository, not a dedicated worktree"
+    exit 1
+  fi
+
+  local name
+  if ! name="$(_worktree__resolve_name "$worktree_path" "$worktree_path")"; then
+    _ui__log "Error: Could not resolve the worktree name for '$worktree_path'"
+    exit 1
+  fi
+
+  printf '%s\n' "$name"
+}
+
+main "$@"
