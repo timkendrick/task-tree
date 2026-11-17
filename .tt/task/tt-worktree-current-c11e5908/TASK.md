@@ -1,6 +1,6 @@
 ---
 title: "Implement `tt worktree current` CLI command"
-status: IN-PROGRESS
+status: DONE
 created: 2026-09-08T08:51:21Z
 updated: 2026-09-08T08:51:21Z
 ---
