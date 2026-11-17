@@ -1,1 +1,1 @@
-.tt/task/tt-worktree-show-current-fe2cec34/TASK.md
+.tt/task/bootstrap-cli-d35756ce/TASK.md
