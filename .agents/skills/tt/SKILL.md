@@ -338,9 +338,9 @@ List all worktrees and their corresponding tt task/project IDs. The canonical re
 
 #### `tt worktree show`
 ```
-tt worktree show --name <worktree-name>
+tt worktree show [--name <worktree-name>]
 ```
-Output the path of the dedicated worktree with the given jj workspace name (the `NAME` column of `tt worktree list`). Worktrees are named after the task they were created for. Errors if no worktree bears that name.
+Output the path of the dedicated worktree with the given jj workspace name (the `NAME` column of `tt worktree list`). Worktrees are named after the task they were created for. Errors if no worktree bears that name. Without `--name`, outputs the root of the dedicated worktree containing the current directory; errors when the current directory is outside every worktree, or is in the canonical repository.
 
 #### `tt worktree current`
 ```
