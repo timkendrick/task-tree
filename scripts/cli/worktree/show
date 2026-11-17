@@ -5,37 +5,65 @@ SCRIPT_DIR="$(cd "${BASH_SOURCE[0]%/*}" && pwd)"
 # shellcheck source=../lib/common.sh
 . "$SCRIPT_DIR/../lib/common.sh"
 
-# tt worktree show — Output the path of the named dedicated worktree
+# tt worktree show — Output the path of a dedicated worktree
 #
 # This is a subcommand in the worktree namespace, so the usage examples
 # should show the full command path (tt worktree show), not just show.
 #
 # Usage:
-#   tt worktree show --name <worktree-name> [--repo PATH]
+#   tt worktree show [--name <worktree-name>] [--repo PATH]
 #
 # Options:
-#   --name <worktree-name>  worktree name
-#   --repo PATH             Repository root (overrides TT_REPO; default: walk up from CWD to find .jj).
+#   --name <worktree-name>  worktree name (default: the worktree containing the CWD)
+#   --repo PATH             Repository root (overrides TT_REPO; default: walk up from CWD to find .jj). Ignored without --name.
 #   -h, --help              Show this help.
 
 readonly SCRIPT_NAME="${0##*/}"
 
 usage() {
   cat <<EOF
-Usage: ${COMMAND_NAME:-$SCRIPT_NAME} --name <worktree-name> [--repo PATH]
+Usage: ${COMMAND_NAME:-$SCRIPT_NAME} [--name <worktree-name>] [--repo PATH]
 
-Output the path of the named dedicated worktree.
+Output the path of a dedicated worktree.
+
+Without --name, outputs the root of the dedicated worktree containing the
+current directory. Exits with an error when the current directory is not
+inside a worktree, or is inside the canonical repository.
 
 Options:
-  --name <worktree-name>  wortree name (required)
-  --repo PATH             Repository root (overrides TT_REPO; default: walk up from CWD to find .jj)
+  --name <worktree-name>  worktree name (default: the worktree containing the current directory)
+  --repo PATH             Repository root (overrides TT_REPO; default: walk up from CWD to find .jj).
+                          Ignored without --name.
   -h, --help              Show this help
 
 Examples:
+  ${COMMAND_NAME:-$SCRIPT_NAME}
   ${COMMAND_NAME:-$SCRIPT_NAME} --name task/foo-abc12345
   ${COMMAND_NAME:-$SCRIPT_NAME} --name project/bar-def12345
 
 EOF
+}
+
+show_current() {
+  local worktree_path
+  if ! worktree_path="$(_worktree__find_current)"; then
+    _ui__log "Error: Not inside a worktree"
+    exit 1
+  fi
+  worktree_path="$(_path__resolve_symlinks "$worktree_path")"
+
+  local canonical_repo
+  if ! canonical_repo="$(_worktree__resolve_repository_path "$worktree_path")"; then
+    _ui__log "Error: Could not resolve the repository root for '$worktree_path'"
+    exit 1
+  fi
+
+  if [[ "$worktree_path" == "$canonical_repo" ]]; then
+    _ui__log "Error: The current directory is in the canonical repository, not a dedicated worktree"
+    exit 1
+  fi
+
+  printf '%s\n' "$worktree_path"
 }
 
 main() {
@@ -59,7 +87,8 @@ main() {
   done
 
   if [[ -z "$name" ]]; then
-    usage >&2; exit 1
+    show_current
+    return
   fi
 
   repo="$(_workspace__resolve_repo "$repo")"
