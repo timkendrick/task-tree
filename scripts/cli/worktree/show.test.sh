@@ -123,13 +123,63 @@ test_worktree_show__bare_positional_arg_rejected() {
 }
 
 
+test_worktree_show__no_name_prints_current_worktree() {
+  setup_workspace "wt-show-current"
+  proj_id=$(create_project "proj" "Project") || true
+  checkout_task "$proj_id" >/dev/null || true
+  task_id=$(create_task "my-task" "My Task") || true
+  worktree_path=$(create_task_worktree "$task_id")
+
+  output="" exit_code=0
+  output=$(run_tt_in_worktree "$worktree_path" worktree show 2>&1) || exit_code=$?
+  assert_success "exit code" "$exit_code"
+  assert_eq "prints the current worktree" "$output" "$worktree_path"
+}
+
+
+test_worktree_show__no_name_from_subdirectory() {
+  setup_workspace "wt-show-current-subdir"
+  proj_id=$(create_project "proj" "Project") || true
+  checkout_task "$proj_id" >/dev/null || true
+  task_id=$(create_task "my-task" "My Task") || true
+  worktree_path=$(create_task_worktree "$task_id")
+  mkdir -p "$worktree_path/nested/dir"
+
+  output="" exit_code=0
+  output=$(run_tt_in_worktree "$worktree_path/nested/dir" worktree show 2>&1) || exit_code=$?
+  assert_success "exit code" "$exit_code"
+  assert_eq "prints the enclosing worktree root" "$output" "$worktree_path"
+}
+
+
+test_worktree_show__no_name_canonical_repository_errors() {
+  setup_workspace "wt-show-current-canonical"
+  output="" exit_code=0
+  output=$(run_tt_in_worktree "$REPO" worktree show 2>&1) || exit_code=$?
+  assert_failure "canonical repository rejected" "$exit_code"
+  assert_contains "reports the canonical repository" "$output" "canonical repository"
+}
+
+
+test_worktree_show__no_name_outside_repository_errors() {
+  setup_workspace "wt-show-current-outside"
+  local outside
+  outside="$(cd "$REPO/.." && pwd -P)/outside"
+  mkdir -p "$outside"
+  output="" exit_code=0
+  output=$(run_tt_in_worktree "$outside" worktree show 2>&1) || exit_code=$?
+  assert_failure "outside any repository rejected" "$exit_code"
+  assert_contains "reports no enclosing worktree" "$output" "Not inside a worktree"
+}
+
+
 test_worktree_show__help() {
   setup_workspace "wt-show-help"
   output="" exit_code=0
   output=$(run_tt worktree show --help 2>&1) || exit_code=$?
   assert_success "exit code" "$exit_code"
   assert_usage_command_name "command name" "$output" "tt worktree show"
-  assert_required_usage_argument "argument: --name" "$output" "--name"
+  assert_optional_usage_argument "argument: --name" "$output" "--name"
   assert_required_usage_argument "argument: --repo" "$output" "--repo"
 }
 
