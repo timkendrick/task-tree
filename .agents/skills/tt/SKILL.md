@@ -342,6 +342,12 @@ tt worktree show --name <worktree-name>
 ```
 Output the path of the dedicated worktree with the given jj workspace name (the `NAME` column of `tt worktree list`). Worktrees are named after the task they were created for. Errors if no worktree bears that name.
 
+#### `tt worktree current`
+```
+tt worktree current
+```
+Output the jj workspace name of the dedicated worktree containing the current directory. Errors when the current directory is outside every worktree, or is in the canonical repository.
+
 #### `tt worktree delete`
 ```
 tt worktree delete <worktree-path> [--force]
