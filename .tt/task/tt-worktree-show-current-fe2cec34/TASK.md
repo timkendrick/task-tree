@@ -1,6 +1,6 @@
 ---
 title: "Show current worktree by default in `tt worktree show`"
-status: IN-PROGRESS
+status: DONE
 created: 2026-09-08T08:44:22Z
 updated: 2026-09-08T08:44:22Z
 ---
