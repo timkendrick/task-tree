@@ -1,6 +1,6 @@
 ---
 title: "Move `TASK.md` into `.tt` directory"
-status: TODO
+status: IN-PROGRESS
 created: 2026-09-24T15:05:40Z
 updated: 2026-09-24T15:05:40Z
 ---
