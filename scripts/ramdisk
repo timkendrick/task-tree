@@ -12,6 +12,15 @@ DEFAULT_SIZE=$(( 2 * 1024 * 1024 * 1024 ))
 
 log() { printf '%s\n' "$*" >&2; }
 
+# Exits with an error unless running on macOS, which provides hdiutil.
+require_macos() {
+  if [[ "$(uname -s)" != "Darwin" ]]; then
+    log "Error: scripts/ramdisk requires macOS (hdiutil)."
+    log "On Linux, set TT_TEST_ROOT to a tmpfs mount instead."
+    exit 1
+  fi
+}
+
 usage() {
   cat <<EOF
 Usage: ${0##*/} <subcommand> [options]
@@ -53,6 +62,8 @@ cmd_create() {
     esac
   done
 
+  require_macos
+
   # hdiutil uses 512-byte sectors
   local sectors=$(( size / 512 ))
 
@@ -84,6 +95,8 @@ cmd_destroy() {
 
   [[ -n "$mountpoint" ]] || { log "Error: destroy requires a mountpoint argument."; usage >&2; exit 1; }
 
+  require_macos
+
   hdiutil detach "$mountpoint" >/dev/null 2>&1
   log "Destroyed RAM disk: $mountpoint"
 }
@@ -95,6 +108,8 @@ cmd_list() {
       *) log "Error: Unknown argument: $1"; usage >&2; exit 1 ;;
     esac
   done
+
+  require_macos
 
   local found=0
 
