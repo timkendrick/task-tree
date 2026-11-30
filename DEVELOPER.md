@@ -29,9 +29,11 @@ backend contract, and the working-copy invariants that branch writes depend on.
 
 ## Running the tests
 
-Every module and every command has a co-located `*.test.sh` suite. `scripts/test` discovers
-`scripts/cli/**/*.test.sh` automatically, so a suite filter narrows to one module or command:
-`scripts/test lib/vcs`, `scripts/test lib/frontmatter`, `scripts/test task/checkpoint`.
+Every module and every command has a co-located `*.test.sh` suite, and the harness has its own in
+`scripts/harness/harness.test.sh`. `scripts/test` discovers `scripts/cli/**/*.test.sh` and
+`scripts/harness/*.test.sh` automatically, so a suite filter narrows to one module or command:
+`scripts/test lib/vcs`, `scripts/test lib/frontmatter`, `scripts/test task/checkpoint`,
+`scripts/test harness`.
 
 ```bash
 scripts/test                                         # run every suite serially (very slow!)
@@ -81,9 +83,17 @@ The entire test suite takes some time to run: make sure to filter test commands 
 
 `--parallel` runs all tests across all suites in a single flat worker pool. The pool size is controlled by `TT_TEST_CONCURRENCY` (default: the number of CPUs). This caps the number of concurrent bash+jj processes regardless of how many suites or tests exist. Decrease it if you observe resource contention.
 
-**Suite filters** (positional arguments) are substring-matched against the suite file path relative to `scripts/cli/`. Multiple suite filters are OR-ed; a suite is included if it matches any of them.
+**Suite filters** (positional arguments) are substring-matched against the suite file path relative to `scripts/cli/`, or to `scripts/` for the harness's own suites. Multiple suite filters are OR-ed; a suite is included if it matches any of them.
 
 **Test filters** (`--filter`) are ERE patterns matched against the full test label `"SUITE TITLE: test_function_name"` (e.g. `"tt task checkpoint: test_task_checkpoint__basic_with_message"`). Multiple `--filter` flags are OR-ed; a test runs if it matches any pattern. Filtered-out tests are excluded from the `[n/N]` count and summary totals.
+
+Each test function runs in a subshell under `set -e`. A test that stops on a failing command
+before it finishes is reported as a failure, `SUITE TITLE: test_function_name: exited with status
+N`, and the remaining tests still run. To run part of a test in a subshell, use
+`assert_succeeds_in_subshell LABEL FN [ARG...]` rather than a bare `( ... )`: bash 3.2 ignores a
+failing subshell statement under `set -e`, while bash 5 exits the test at that point. Call it as a
+plain statement, not after `||` or `&&` or inside an `if` condition, because bash then disables
+`set -e` inside the function as well.
 
 Test output shows a global `[n/N]` counter across all running tests, per-test timing, and a single summary line at the end:
 
