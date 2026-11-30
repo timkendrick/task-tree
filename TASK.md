@@ -1,1 +1,1 @@
-.tt/task/harness-test-errexit-c59f058a/TASK.md
+.tt/task/bootstrap-cli-d35756ce/TASK.md
