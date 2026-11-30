@@ -1,6 +1,6 @@
 ---
 title: "Report failing test functions consistently on Bash 3.2 and 5"
-status: IN-PROGRESS
+status: DONE
 created: 2026-11-30T15:55:06Z
 updated: 2026-11-30T17:23:24Z
 context: context/implementation-summary-e9914857
