@@ -176,7 +176,7 @@ subtask: [x] task/propagate-checkpoint-merge-parents-2837f3d1
 subtask: [x] task/tt-history-lock-unlock-1835f5e8
 subtask: [x] task/tt-task-log-toggle-side-chain-commits-27f7f460
 subtask: [x] task/linux-compatibility-f04b6a5a
-subtask: [ ] task/pipefail-grep-race-b8f1ef44
+subtask: [x] task/pipefail-grep-race-b8f1ef44
 subtask: [ ] task/harness-test-errexit-c59f058a
 ---
 Implement shell script implementations of all `tt` CLI commands
