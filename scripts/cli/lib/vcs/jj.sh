@@ -410,7 +410,7 @@ _jj__get_commit_timestamp() {
 # lowercase hex digits — and 1 otherwise. A check of form only: it says the
 # text needs no resolution, not that the commit exists. Status only.
 _jj__check_is_canonical_commit_id() {
-  [[ "$1" =~ ^[0-9a-f]{40}$ ]]
+  _platform__match_regex "$1" '^[0-9a-f]{40}$'
 }
 
 # Usage: _jj__check_revision_exists REPO REV
@@ -1033,9 +1033,8 @@ _jj__commit_changeset() {
   done < <(__jj__list_stage_entries "$stage_dir")
 
   # The remainder runs in a subshell so that an EXIT trap can clean up the
-  # temporary ref on every path without leaking a trap into the caller, and
-  # so that the byte-counting locale does not leak either. The variables the
-  # trap reads are deliberately not `local`: an explicit exit from inside a
+  # temporary ref on every path without leaking a trap into the caller. The
+  # variables the trap reads are deliberately not `local`: an explicit exit from inside a
   # function unwinds its locals before the trap runs, and the subshell
   # already confines them.
   (
@@ -1059,15 +1058,14 @@ _jj__commit_changeset() {
       [[ ${#file_blobs[@]} -eq ${#file_paths[@]} ]] || exit 1
     fi
 
-    # fast-import counts data in bytes; the C locale makes ${#…} count bytes.
-    LC_ALL=C
+    # fast-import counts data in bytes.
     ref_created=1
     {
       printf 'commit %s\n' "$tmp_ref"
       printf 'author %s <%s> now\ncommitter %s <%s> now\n' \
         "$user_name" "$user_email" "$user_name" "$user_email"
       # A trailing newline terminates the message, as `git commit-tree -m` does.
-      printf 'data %d\n%s\n' "$(( ${#message} + 1 ))" "$message"
+      printf 'data %d\n%s\n' "$(( $(_platform__count_bytes "$message") + 1 ))" "$message"
       printf 'from %s\n' "$parent_commit"
       local delete_path
       for delete_path in "$@"; do
@@ -1085,7 +1083,7 @@ _jj__commit_changeset() {
       for (( i = 0; i < ${#link_paths[@]}; i++ )); do
         printf 'M 120000 inline %s\ndata %d\n%s\n' \
           "$(__jj__quote_import_path "${link_paths[$i]}")" \
-          "${#link_targets[$i]}" "${link_targets[$i]}"
+          "$(_platform__count_bytes "${link_targets[$i]}")" "${link_targets[$i]}"
       done
       printf '\n'
     } | __jj__git --git-dir="$git_dir" fast-import --quiet --date-format=now || exit 1
@@ -1523,8 +1521,8 @@ _jj__read_files_at_revisions() {
 # "OID blob SIZE" header line, SIZE bytes of content and a newline. Any other
 # line reports a missing object.
 __jj__frame_batch_records() {
-  # The C locale makes length() and substr() count bytes, as SIZE does.
-  LC_ALL=C awk '
+  # length() and substr() must count bytes, as SIZE does.
+  _platform__awk_bytewise '
     remaining > 0 {
       content = content $0 "\n"
       remaining -= length($0) + 1
