@@ -371,7 +371,7 @@ abort_dummy_process() {
 __harness_await_dummy_process() {
   local pid="$1" canonical_path="$2" waited=0
   while [[ $waited -lt 50 ]]; do
-    if lsof -a -p "$pid" -F n 2>/dev/null | grep -qxF "n$canonical_path"; then
+    if grep -qxF "n$canonical_path" <<< "$(lsof -a -p "$pid" -F n 2>/dev/null)"; then
       printf '%s' "$pid"
       return 0
     fi
@@ -1545,8 +1545,9 @@ assert_no_subtask_entry() {
     _record_fail "$label: could not read task file for parent '$parent_id'"
     return
   }
-  if printf '%s' "$content" | grep -qF "subtask: " && \
-     printf '%s' "$content" | grep "subtask: " | grep -qF "$child_id"; then
+  local subtask_lines
+  subtask_lines="$(grep -F "subtask: " <<< "$content")" || true
+  if [[ -n "$subtask_lines" ]] && grep -qF "$child_id" <<< "$subtask_lines"; then
     _log_fail "$label: parent '$parent_id' still has a subtask entry for '$child_id'"
     _record_fail "$label: parent still has subtask entry for '$child_id'"
   else
@@ -2146,7 +2147,7 @@ skip_test() {
 assert_usage_command_name() {
   local label="$1" output="$2" expected="$3"
   local first_line
-  first_line="$(printf '%s' "$output" | head -1)"
+  first_line="${output%%$'\n'*}"
   local expected_prefix="Usage: ${expected}"
   # Check that first line starts with "Usage: <command-name>"
   if [[ "$first_line" == "${expected_prefix}"* ]]; then
@@ -2165,13 +2166,13 @@ assert_usage_command_name() {
 assert_required_usage_argument() {
   local label="$1" output="$2" argument="$3" alias="${4:-}"
   local first_line
-  first_line="$(printf '%s' "$output" | head -1)"
+  first_line="${output%%$'\n'*}"
   local escaped_arg
   escaped_arg="$(_escape_ere "$argument")"
 
   # Check 1: argument appears in Usage line with word-boundary context
   local usage_has_arg=false
-  if printf '%s' "$first_line" | grep -qE "(^|[^a-zA-Z0-9-])${escaped_arg}([^a-zA-Z0-9-]|\$)"; then
+  if grep -qE "(^|[^a-zA-Z0-9-])${escaped_arg}([^a-zA-Z0-9-]|\$)" <<< "$first_line"; then
     usage_has_arg=true
   fi
   if [[ "$usage_has_arg" == true ]]; then
@@ -2188,7 +2189,7 @@ assert_required_usage_argument() {
     escaped_alias="$(_escape_ere "$alias"), "
   fi
   local detail_has_arg=false
-  if printf '%s' "$output" | grep -qE "^  ${escaped_alias}${escaped_arg}[^a-zA-Z0-9_]"; then
+  if grep -qE "^  ${escaped_alias}${escaped_arg}[^a-zA-Z0-9_]" <<< "$output"; then
     detail_has_arg=true
   fi
   if [[ "$detail_has_arg" == true ]]; then
@@ -2215,7 +2216,7 @@ assert_optional_usage_argument() {
     escaped_alias="$(_escape_ere "$alias"), "
   fi
   local detail_has_arg=false
-  if printf '%s' "$output" | grep -qE "^  ${escaped_alias}${escaped_arg}[^a-zA-Z0-9_]"; then
+  if grep -qE "^  ${escaped_alias}${escaped_arg}[^a-zA-Z0-9_]" <<< "$output"; then
     detail_has_arg=true
   fi
   if [[ "$detail_has_arg" == true ]]; then
