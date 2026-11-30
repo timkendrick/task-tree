@@ -46,7 +46,8 @@ _string__first_line() {
 # Generate slug from title: replace non-alphanumeric with -, collapse consecutive, lowercase, trim.
 _string__to_slug() {
   local t="$1"
-  printf '%s' "$t" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/-/g' | tr -s '-' | sed 's/^-//;s/-$//'
+  printf '%s' "$t" | _platform__convert_lowercase | _platform__sed_bytewise 's/[^a-z0-9]/-/g' \
+    | tr -s '-' | sed 's/^-//;s/-$//'
 }
 
 # Validate slug: only lowercase alphanumeric and single hyphens; no leading/trailing hyphens.
@@ -57,7 +58,7 @@ _string__validate_slug() {
     _ui__log "Error: Slug cannot be empty"
     return 1
   fi
-  if [[ "$s" =~ [A-Z] ]]; then
+  if _platform__match_regex "$s" '[A-Z]'; then
     _ui__log "Error: Slug must be lowercase: $s"
     return 1
   fi
@@ -73,7 +74,7 @@ _string__validate_slug() {
     _ui__log "Error: Slug cannot contain consecutive hyphens: $s"
     return 1
   fi
-  if [[ "$s" =~ [^a-z0-9-] ]]; then
+  if _platform__match_regex "$s" '[^a-z0-9-]'; then
     _ui__log "Error: Slug must contain only lowercase letters, digits, and hyphens: $s"
     return 1
   fi

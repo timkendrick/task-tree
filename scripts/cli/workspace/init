@@ -78,7 +78,7 @@ EOF
 validate_prefix() {
   local p="$1"
   local label="$2"
-  if [[ -z "$p" ]] || [[ "$p" =~ [^a-z0-9/-] ]]; then
+  if [[ -z "$p" ]] || _platform__match_regex "$p" '[^a-z0-9/-]'; then
     _ui__log "Error: $label must contain only lowercase letters, digits, hyphens, and slashes: '$p'"
     return 1
   fi

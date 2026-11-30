@@ -53,6 +53,13 @@ test__string__to_slug__preserves_digits() {
   assert_eq "digits preserved" "$(_string__to_slug 'Phase 2 cleanup')" "phase-2-cleanup"
 }
 
+test__string__to_slug__replaces_non_ascii_letters_in_utf8_locale() {
+  export LANG=en_US.UTF-8
+  unset LC_ALL
+  assert_eq "accented letters become hyphens" \
+    "$(_string__to_slug $'H\xc3\xa9llo W\xc3\xb6rld')" "h-llo-w-rld"
+}
+
 # ---------------------------------------------------------------------------
 # _string__validate_slug
 # ---------------------------------------------------------------------------
@@ -61,6 +68,18 @@ test__string__validate_slug__accepts_valid_slug() {
   local exit_code=0
   _string__validate_slug "my-task-2" 2>/dev/null || exit_code=$?
   assert_success "valid slug accepted" "$exit_code"
+}
+
+test__string__validate_slug__rejects_non_ascii_in_utf8_locale() {
+  export LANG=en_US.UTF-8
+  unset LC_ALL
+  local out exit_code=0
+  out="$(_string__validate_slug $'h\xc3\xa9llo' 2>&1)" || exit_code=$?
+  assert_failure "accented lowercase letter rejected" "$exit_code"
+  assert_contains "error message" "$out" "only lowercase letters, digits, and hyphens"
+  exit_code=0
+  out="$(_string__validate_slug $'\xc3\x89t\xc3\xa9' 2>&1)" || exit_code=$?
+  assert_failure "accented capital letter rejected" "$exit_code"
 }
 
 test__string__validate_slug__rejects_empty() {
