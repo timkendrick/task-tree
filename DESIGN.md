@@ -1702,7 +1702,7 @@ The test harness (`scripts/harness/harness.sh`) is a sourceable bash library pro
 - **Workspace setup:** `setup_workspace` creates a fresh jj repository with `tt workspace init` in a temporary directory, providing an isolated environment for each test. The workspace includes a `.tt/workspace` symlink pointing to the virtual project directory (created automatically by `workspace init`) for worktree-related tests.
 - **Workflow helpers:** `create_project`, `create_task`, `create_task_under`, `checkout_task`, `checkpoint_task` (commits any pending changes with a plain VCS commit first), `checkpoint_task_in_worktree`, `complete_task`, `checkin_task`, `edit_file`, `append_file` — convenience wrappers for common workflow steps.
 - **VCS introspection:** `get_jj_op`, `get_wc_commit`, `get_bookmark_commit`, `get_commit_message`, `get_modified_files`, `is_wc_clean`, `bookmark_exists`, `is_vcs_ancestor`, `file_exists_at_rev`, and more.
-- **Generic assertions:** `assert_eq`, `assert_neq`, `assert_contains`, `assert_not_contains`, `assert_matches`, `assert_file_exists`, `assert_success`, `assert_failure`, `assert_output_empty`, `assert_line_count`, and more.
+- **Generic assertions:** `assert_eq`, `assert_neq`, `assert_contains`, `assert_not_contains`, `assert_matches`, `assert_file_exists`, `assert_success`, `assert_failure`, `assert_succeeds_in_subshell`, `assert_output_empty`, `assert_line_count`, and more.
 - **VCS assertions:** `assert_bookmark_exists`, `assert_wc_clean`, `assert_commit_message`, `assert_file_on_branch`, `assert_no_conflicts`, `assert_is_ancestor`, and more.
 - **tt-specific assertions:** `assert_task_status`, `assert_task_title`, `assert_task_label`, `assert_subtask_entry`, `assert_context_entry`, `assert_current_task`, and more.
 - **Transaction assertions:** `assert_history_count`, `assert_history_integrity`, `assert_no_pending_transaction`.
@@ -1716,7 +1716,8 @@ Test suites are co-located with the code they exercise as `*.test.sh` files — 
 ```
 scripts/
 ├── harness/
-│   └── harness.sh                    # Reusable test harness (sourced by each test file)
+│   ├── harness.sh                    # Reusable test harness (sourced by each test file)
+│   └── harness.test.sh               # Tests for how the harness runs and reports tests
 ├── test                              # Top-level runner
 └── cli/
     ├── lib/
@@ -1731,6 +1732,8 @@ scripts/
 ```
 
 Each test file is a standalone bash script that sources the harness, defines `test_*` functions, and calls `run_tests "SUITE TITLE"` at the end to run them.
+
+Each test function runs in its own subshell under `set -e`. If the function exits with a non-zero status, the harness records a failure, `SUITE TITLE: test_function_name: exited with status N`, and continues with the next test. This behaves the same on bash 3.2 and bash 5, which differ on a bare `( ... )` statement under `set -e`: bash 3.2 ignores the failure and bash 5 exits. Tests that need a subshell of their own use `assert_succeeds_in_subshell` for the same reason.
 
 When invoked via the top-level runner, test declarations are first collected by the runner and then invoked individually.
 
@@ -1748,7 +1751,7 @@ scripts/test    task/checkout --filter non.existent  # combine suite and test fi
 bash scripts/cli/task/checkpoint.test.sh             # run a single suite directly
 ```
 
-**Suite filters** (positional arguments) are substring-matched against the suite file path relative to `scripts/cli/`.
+**Suite filters** (positional arguments) are substring-matched against the suite file path relative to `scripts/cli/`, or to `scripts/` for the harness's own suites.
 
 **Test filters** (`--filter`) are ERE patterns matched against the full test label `"SUITE TITLE: test_function_name"`. Multiple `--filter` flags are OR-ed. Filtered-out tests are excluded from `[n/N]` numbering and summary totals.
 

@@ -1142,6 +1142,26 @@ assert_success() {
   assert_eq "$label (should succeed)" "$exit_code" "0"
 }
 
+# assert_succeeds_in_subshell LABEL FN [ARG...]
+#
+# Run FN with ARGs in a subshell with errexit in force, and assert that it
+# exits with status 0. FN stops at its first failing command. Assertions made
+# inside FN are recorded as usual; variables it sets do not reach the caller.
+# Must be called as a plain statement, never as the operand of `||`, `&&`, `!`
+# or an `if` condition: bash would then ignore errexit inside FN.
+assert_succeeds_in_subshell() {
+  local label="$1"; shift
+  _harness_run_isolated "$@"
+  local status="$_HARNESS_ISOLATED_STATUS"
+  if [[ "$status" -eq 0 ]]; then
+    _log_pass "$label"
+    _record_pass
+  else
+    _log_fail "$label: exited with status $status"
+    _record_fail "$label: exited with status $status"
+  fi
+}
+
 # assert_failure LABEL EXIT_CODE
 assert_failure() {
   local label="$1" exit_code="$2"
@@ -2102,6 +2122,40 @@ run_tests() {
   suite_summary
 }
 
+# _harness_run_isolated FN [ARG...]
+#
+# Run FN in a subshell with errexit in force, so that it stops at its first
+# failing command, and store the subshell's exit status in
+# _HARNESS_ISOLATED_STATUS. Must be called as a plain statement: bash ignores
+# errexit throughout any command run as the operand of `||`, `&&`, `!` or an
+# `if` condition, including this function and the subshell it starts.
+#
+# A bare `( FN )` statement cannot be relied on to report a failure: bash 3.2
+# ignores its non-zero status under errexit, while bash 5 exits the shell.
+_harness_run_isolated() {
+  local errexit_was_set=false
+  [[ $- == *e* ]] && errexit_was_set=true
+  set +e
+  ( set -e; "$@" )
+  _HARNESS_ISOLATED_STATUS=$?
+  if [[ "$errexit_was_set" == true ]]; then
+    set -e
+  fi
+}
+
+# _harness_run_test TITLE FN
+# Run one test function, recording a failure if it exits with a non-zero
+# status before completing.
+_harness_run_test() {
+  local title="$1" fn="$2"
+  _harness_run_isolated "$fn"
+  local status="$_HARNESS_ISOLATED_STATUS"
+  if [[ "$status" -ne 0 ]]; then
+    _log_fail "$fn: exited with status $status"
+    _record_fail "$title: $fn: exited with status $status"
+  fi
+}
+
 # _harness_run_serial TITLE TOTAL TEST...
 # Run test functions sequentially, using _log_section for timing.
 _harness_run_serial() {
@@ -2113,7 +2167,7 @@ _harness_run_serial() {
     (( i++ )) || true
     local global_idx=$(( global_offset + i ))
     _log_section "[$global_idx/$global_total] $title: $fn"
-    ( "$fn" )
+    _harness_run_test "$title" "$fn"
   done
 }
 
@@ -2124,7 +2178,7 @@ _harness_run_one() {
   local title="$1" global_offset="$2" global_total="$3" fn="$4"
   local global_idx=$(( global_offset + 1 ))
   _log_section "[$global_idx/$global_total] $title: $fn"
-  ( "$fn" )
+  _harness_run_test "$title" "$fn"
   local now elapsed
   now="$(_ms_now)"
   elapsed=$(( now - _SECTION_START ))
