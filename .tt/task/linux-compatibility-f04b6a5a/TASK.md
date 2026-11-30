@@ -1,6 +1,6 @@
 ---
 title: "Linux compatibility"
-status: IN-PROGRESS
+status: DONE
 created: 2026-11-30T14:29:05Z
 updated: 2026-11-30T15:57:02Z
 context: context/implementation-summary-5a7b55cd
