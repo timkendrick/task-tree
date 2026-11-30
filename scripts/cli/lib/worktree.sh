@@ -648,7 +648,7 @@ __worktree__list_processes_using() {
         if (!is_related(pid)) printf "%s %s\n", pid, command[pid]
       }
     }
-  ' | sort -n
+  ' | _platform__sort_lines -n
 }
 
 # Usage: _worktree__switch REPO WORKSPACE_DIR TASK_ID TARGET_WORKTREE OUTGOING_WORKTREE PREVIOUS_TASK_ID
@@ -1226,5 +1226,5 @@ _worktree__list_sync_changes() {
     }
   ' <(printf '%s\n' "$new_files") \
     <(printf '%s\n' "$old_files") \
-    <(printf '%s' "$all_paths" | sort -u)
+    <(printf '%s' "$all_paths" | _platform__sort_lines -u)
 }

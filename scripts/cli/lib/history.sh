@@ -529,7 +529,7 @@ _history__restore_transaction() {
     local changed_files=''
     changed_files="$(_repo__list_changed_files "$wc_worktree" '@')" || changed_files=''
     if [[ -n "$changed_files" ]]; then
-      preserve_dir="$(mktemp -d)" || preserve_dir=''
+      preserve_dir="$(_platform__make_temp_dir tt-preserve)" || preserve_dir=''
     fi
     if [[ -n "$preserve_dir" ]]; then
       while IFS= read -r rel; do

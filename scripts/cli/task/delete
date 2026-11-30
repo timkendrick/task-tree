@@ -92,7 +92,7 @@ collect_subtree() {
 
     # Union: add all newly discovered subtask IDs to to_visit
     local all_subs
-    all_subs="$(printf '%s\n%s\n' "$own_subs" "$parent_subs" | sort -u)"
+    all_subs="$(printf '%s\n%s\n' "$own_subs" "$parent_subs" | _platform__sort_lines -u)"
     while IFS= read -r sub_id; do
       [[ -z "$sub_id" ]] && continue
       if ! _task__check_is_task_branch "$sub_id" "$task_prefix" && \

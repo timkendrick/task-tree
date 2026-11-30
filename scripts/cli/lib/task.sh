@@ -103,14 +103,14 @@
 _task__check_is_task_branch() {
   local bookmark="$1"
   local prefix="$2"
-  [[ "$bookmark" == "$prefix"* ]] && [[ "$bookmark" =~ -[0-9a-fA-F]{8}$ ]]
+  [[ "$bookmark" == "$prefix"* ]] && _platform__match_regex "$bookmark" '-[0-9a-fA-F]{8}$'
 }
 
 # Return true if bookmark name matches project ID pattern (<prefix><slug>-<hex>).
 _task__check_is_project_branch() {
   local bookmark="$1"
   local prefix="$2"
-  [[ "$bookmark" == "$prefix"* ]] && [[ "$bookmark" =~ -[0-9a-fA-F]{8}$ ]]
+  [[ "$bookmark" == "$prefix"* ]] && _platform__match_regex "$bookmark" '-[0-9a-fA-F]{8}$'
 }
 
 # Usage: _task__check_branch_exists REPO BRANCH
@@ -401,7 +401,7 @@ _task__list_metadata_changes_since_branch() {
     done <<< "$changes"
   done <<< "$commits"
   [[ ${#modified[@]} -eq 0 ]] && return 0
-  printf '%s\n' "${modified[@]}" | sort -u
+  printf '%s\n' "${modified[@]}" | _platform__sort_lines -u
 }
 
 # Usage: _task__list_mainline_commits REPO TIP BASE
@@ -1365,7 +1365,7 @@ _task__parse_index_filter() {
       esac ;;
     status)
       local status
-      status="$(printf '%s' "$value" | tr '[:lower:]' '[:upper:]' | tr -d '-')"
+      status="$(printf '%s' "$value" | _platform__convert_uppercase | tr -d '-')"
       case "$status" in
         TODO|INPROGRESS|DONE|'') ;;
         *)

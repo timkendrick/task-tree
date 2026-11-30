@@ -178,11 +178,7 @@ main() {
     exit 1
   }
 
-  if [[ "$(uname)" == "Darwin" ]]; then
-    sed -i '' "$ s|^${before_op}:\$|${before_op}:${current_op}|" "$history_file"
-  else
-    sed -i "$ s|^${before_op}:\$|${before_op}:${current_op}|" "$history_file"
-  fi
+  _platform__edit_file_inplace "$ s|^${before_op}:\$|${before_op}:${current_op}|" "$history_file"
 
   if [[ -n "$key" ]]; then
     _ui__log "Unlocked: transaction committed."

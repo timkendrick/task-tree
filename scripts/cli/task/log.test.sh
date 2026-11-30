@@ -163,6 +163,17 @@ test_task_log__invalid_limit() {
 }
 
 
+test_task_log__non_ascii_digit_limit_rejected() {
+  setup_workspace "log-non-ascii-limit"
+  export LANG=en_US.UTF-8
+  unset LC_ALL
+  output="" exit_code=0
+  output=$(run_tt task log --limit $'\xc2\xb2' 2>&1) || exit_code=$?
+  assert_failure "superscript two rejected" "$exit_code"
+  assert_contains "usage shown" "$output" "Usage: tt task log"
+}
+
+
 test_task_log__unknown_task() {
   _setup_task "log-unknown"
 
