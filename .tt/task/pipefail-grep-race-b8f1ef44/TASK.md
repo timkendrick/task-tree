@@ -1,6 +1,6 @@
 ---
 title: "Fix intermittent `printf | grep -q` failures under pipefail"
-status: IN-PROGRESS
+status: DONE
 created: 2026-11-30T15:55:05Z
 updated: 2026-11-30T16:54:20Z
 context: context/implementation-summary-d38f7378
