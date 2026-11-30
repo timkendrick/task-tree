@@ -53,19 +53,23 @@ SUBCOMMAND
 # can look for the commit afterwards to tell a rollback from a completed run.
 _RECORD_COMMIT='printf %s\\n x > "$1/txn-work.txt"; jj -R "$1" commit -m'
 
+# Usage: commit_transaction_with_work
+# Runs a transaction that commits a file and completes normally.
+commit_transaction_with_work() {
+  unset TT_TRANSACTION_ID
+  _history__begin_transaction "$REPO"
+  edit_file "$REPO/work.txt" "work"
+  jj_commit "history txn work"
+  _history__commit_transaction "$REPO"
+}
+
 test__history__transaction__begin_commit_round_trip() {
   setup_workspace "history-begin-commit"
 
   local before_op
   before_op="$(get_jj_op)"
 
-  (
-    unset TT_TRANSACTION_ID
-    _history__begin_transaction "$REPO"
-    edit_file "$REPO/work.txt" "work"
-    jj_commit "history txn work"
-    _history__commit_transaction "$REPO"
-  )
+  assert_succeeds_in_subshell "transaction completes" commit_transaction_with_work
 
   get_history_lines
   assert_eq "exactly one completed entry recorded" "${#HISTORY_LINES[@]}" "1"
@@ -144,16 +148,20 @@ test__history__transaction__begin_times_out_on_held_lock() {
   assert_file_exists "the held lock is left in place" "$REPO/.tt/history.lock"
 }
 
+# Usage: roll_back_transaction_with_work
+# Runs a transaction that commits a file and is then rolled back.
+roll_back_transaction_with_work() {
+  unset TT_TRANSACTION_ID
+  _history__begin_transaction "$REPO"
+  edit_file "$REPO/rollback.txt" "x"
+  jj_commit "history txn rollback"
+  _history__rollback_transaction "$REPO" 2>/dev/null
+}
+
 test__history__transaction__rollback_restores_op_and_removes_entry() {
   setup_workspace "history-rollback"
 
-  (
-    unset TT_TRANSACTION_ID
-    _history__begin_transaction "$REPO"
-    edit_file "$REPO/rollback.txt" "x"
-    jj_commit "history txn rollback"
-    _history__rollback_transaction "$REPO" 2>/dev/null
-  )
+  assert_succeeds_in_subshell "transaction rolls back" roll_back_transaction_with_work
 
   local descriptions
   descriptions="$(get_commit_message 'all()')"
@@ -240,6 +248,28 @@ test__history__transaction__commit_disarms_the_abort_trap() {
   assert_history_count "the completed entry stands" 1
 }
 
+# Usage: check_snapshot_inside_transaction BEFORE_OP
+# Begins a transaction over the uncommitted file pending.txt, checks what the
+# begin recorded and snapshotted against BEFORE_OP, the operation ID from
+# before the file was written, then rolls the transaction back.
+check_snapshot_inside_transaction() {
+  local before_op="$1"
+  unset TT_TRANSACTION_ID
+  _history__begin_transaction "$REPO"
+  # The before-op ID must be recorded ahead of the snapshot, so that
+  # undoing the transaction also reverts the snapshot operation.
+  get_history_lines
+  assert_eq "before-op recorded is the pre-snapshot op" \
+    "$(history_before_op "${HISTORY_LINES[${#HISTORY_LINES[@]}-1]}")" \
+    "$before_op"
+  assert_neq "snapshot advanced the op log inside the transaction" \
+    "$(get_jj_op)" "$before_op"
+  assert_contains "pending file captured in the working-copy commit" \
+    "$(jj -R "$REPO" --ignore-working-copy diff -r '@' --name-only 2>/dev/null)" \
+    "pending.txt"
+  _history__rollback_transaction "$REPO" 2>/dev/null
+}
+
 test__history__transaction__begin_snapshots_working_copy() {
   setup_workspace "history-snapshot"
 
@@ -252,22 +282,8 @@ test__history__transaction__begin_snapshots_working_copy() {
   # capture it into the working-copy commit.
   edit_file "$REPO/pending.txt" "pending"
 
-  (
-    unset TT_TRANSACTION_ID
-    _history__begin_transaction "$REPO"
-    # The before-op ID must be recorded ahead of the snapshot, so that
-    # undoing the transaction also reverts the snapshot operation.
-    get_history_lines
-    assert_eq "before-op recorded is the pre-snapshot op" \
-      "$(history_before_op "${HISTORY_LINES[${#HISTORY_LINES[@]}-1]}")" \
-      "$before_op"
-    assert_neq "snapshot advanced the op log inside the transaction" \
-      "$(get_jj_op)" "$before_op"
-    assert_contains "pending file captured in the working-copy commit" \
-      "$(jj -R "$REPO" --ignore-working-copy diff -r '@' --name-only 2>/dev/null)" \
-      "pending.txt"
-    _history__rollback_transaction "$REPO" 2>/dev/null
-  )
+  assert_succeeds_in_subshell "transaction begins and rolls back" \
+    check_snapshot_inside_transaction "$before_op"
 
   # Rollback restores the pre-transaction state, but the user's uncommitted
   # work survives: the file stays on disk (re-applied onto the restored
