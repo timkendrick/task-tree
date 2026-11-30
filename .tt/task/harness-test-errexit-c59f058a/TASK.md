@@ -2,7 +2,8 @@
 title: "Report failing test functions consistently on Bash 3.2 and 5"
 status: IN-PROGRESS
 created: 2026-11-30T15:55:06Z
-updated: 2026-11-30T15:55:06Z
+updated: 2026-11-30T17:23:24Z
+context: context/implementation-summary-e9914857
 ---
 The test harness runs each test function in a subshell under `set -e`:
 
