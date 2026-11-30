@@ -71,11 +71,7 @@ EOF
 __undo__pop_entry() {
   local repo="$1" history_file="$2"
 
-  if [[ "$(uname)" == "Darwin" ]]; then
-    sed -i '' '$ d' "$history_file"
-  else
-    sed -i '$ d' "$history_file"
-  fi
+  _platform__edit_file_inplace '$ d' "$history_file"
 
   if [[ -f "$history_file" && -s "$history_file" ]]; then
     local new_current_op
@@ -87,11 +83,9 @@ __undo__pop_entry() {
         local prev_before="${prev_line%%:*}"
         local prev_after="${prev_line#*:}"
         if [[ -n "$prev_after" && "$prev_after" != "$new_current_op" ]]; then
-          if [[ "$(uname)" == "Darwin" ]]; then
-            sed -i '' "$ s|^${prev_before}:${prev_after}\$|${prev_before}:${new_current_op}|" "$history_file"
-          else
-            sed -i "$ s|^${prev_before}:${prev_after}\$|${prev_before}:${new_current_op}|" "$history_file"
-          fi
+          _platform__edit_file_inplace \
+            "$ s|^${prev_before}:${prev_after}\$|${prev_before}:${new_current_op}|" \
+            "$history_file"
         fi
       fi
     fi

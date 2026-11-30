@@ -77,6 +77,26 @@ test_workspace_init__same_prefix_rejected() {
 }
 
 
+test_workspace_init__non_ascii_prefix_rejected() {
+  setup_workspace "init-non-ascii-prefix"
+  repo="$_TEST_ROOT/init-non-ascii-alt/repo"
+  virtual="$_TEST_ROOT/init-non-ascii-alt/virtual"
+  mkdir -p "$repo"
+  jj git init "$repo" >/dev/null 2>&1
+  cd "$repo"
+  echo "initial" > README.md
+  jj -R "$repo" commit -m "Initial commit" >/dev/null 2>&1
+  jj -R "$repo" bookmark set main -r '@' >/dev/null 2>&1
+
+  export LANG=en_US.UTF-8
+  unset LC_ALL
+  output="" exit_code=0
+  output=$(run_tt workspace init "$repo" "$virtual" --task-prefix $'t\xc3\xa9/' 2>&1) || exit_code=$?
+  assert_failure "accented prefix rejected" "$exit_code"
+  assert_contains "error about allowed characters" "$output" "must contain only lowercase letters"
+}
+
+
 test_workspace_init__non_jj_directory_rejected() {
   setup_workspace "init-non-jj"
   repo="$_TEST_ROOT/init-nonjj/repo"

@@ -256,7 +256,7 @@ main() {
         since_arg="$2"; shift 2 ;;
       --depth)
         [[ $# -lt 2 ]] && { usage >&2; exit 1; }
-        [[ "$2" =~ ^[0-9]+$ ]] || { usage >&2; exit 1; }
+        _platform__match_regex "$2" '^[0-9]+$' || { usage >&2; exit 1; }
         max_depth="$2"; shift 2 ;;
       --repo)
         [[ $# -lt 2 ]] && { usage >&2; exit 1; }

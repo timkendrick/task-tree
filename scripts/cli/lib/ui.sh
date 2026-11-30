@@ -121,7 +121,7 @@ _ui__prompt_raw() {
   DEFAULT_EDITOR="vim"
   editor="${TT_EDITOR:-${GIT_EDITOR:-${VISUAL:-${EDITOR:-$DEFAULT_EDITOR}}}}"
   local tmpfile
-  tmpfile="$(mktemp -t TT_EDITMSG)"
+  tmpfile="$(_platform__make_temp_file TT_EDITMSG)"
   trap 'rm -f "$tmpfile"' RETURN
   cat > "$tmpfile"
   "$editor" "$tmpfile" </dev/tty >/dev/tty || {

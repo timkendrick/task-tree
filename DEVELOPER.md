@@ -16,7 +16,7 @@ lib/vcs/jj.sh                  backend implementation (_jj__*) — the only plac
                                or `git` is invoked
 ```
 
-Utility modules — `ui`, `string`, `format`, `log`, `path`, `frontmatter`, `commit`, `hook`, `lock` — sit beside the
+Utility modules — `platform`, `ui`, `string`, `format`, `log`, `path`, `frontmatter`, `commit`, `hook`, `lock` — sit beside the
 facades and perform no VCS access. `lib/common.sh` is the single entry point every command sources;
 it contains nothing but `source` directives.
 
@@ -150,7 +150,8 @@ Each test section creates a fresh jj repository on disk. Because every `tt` comm
 
 `TT_TEST_ROOT` tells the harness where to create its per-section temp directories. When unset (the default) it uses `mktemp -d`, which lands on the normal APFS volume. Point it at a RAM disk mount path instead and all jj repo I/O happens in memory.
 
-`scripts/ramdisk` manages a macOS RAM disk for this purpose:
+`scripts/ramdisk` manages a macOS RAM disk for this purpose. It runs on macOS only. On Linux, point
+`TT_TEST_ROOT` at a tmpfs mount, such as `/dev/shm`, if it has enough free space.
 
 ```bash
 # Create a 2 GiB RAM disk (default size) and store the mount path

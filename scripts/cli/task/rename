@@ -280,7 +280,7 @@ main() {
   # the subshell alone, so the exit status is propagated explicitly.
   # ---------------------------------------------------------------------------
   (
-    scratch="$(mktemp -d)" || exit 1
+    scratch="$(_platform__make_temp_dir tt-rename)" || exit 1
     trap 'rm -rf "$scratch"' EXIT
     mkdir -p "$scratch/map" || exit 1
 
