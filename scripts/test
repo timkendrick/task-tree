@@ -3,7 +3,8 @@ set -euo pipefail
 
 # scripts/test — Run all tt test suites
 #
-# Discovers all *.test.sh files under scripts/cli/ and runs each one.
+# Discovers all *.test.sh files under scripts/cli/ and scripts/harness/ and
+# runs each one.
 # With --parallel, all tests across all suites are fed into a flat worker pool
 # capped at TT_TEST_CONCURRENCY (default: the number of CPUs) concurrent
 # processes; a single summary is printed at the end.
@@ -53,9 +54,10 @@ Run tt test suites.
 
 Arguments:
   suite-filter  Optional substring matched against the test file path
-                (relative to scripts/cli/) to select which suites to run.
+                (relative to scripts/cli/, or to scripts/ for the harness's
+                own suites) to select which suites to run.
                 Multiple values are OR-ed; omit to run all suites.
-                Examples: "task/checkpoint" "workspace/"
+                Examples: "task/checkpoint" "workspace/" "harness"
 
 Options:
   --filter <pattern>
@@ -90,7 +92,11 @@ main() {
     if [[ ${#suite_filters[@]} -eq 0 ]]; then
       test_files+=("$f")
     else
-      local rel="${f#"$SCRIPT_DIR"/cli/}"
+      local rel
+      case "$f" in
+        "$SCRIPT_DIR"/cli/*) rel="${f#"$SCRIPT_DIR"/cli/}" ;;
+        *)                   rel="${f#"$SCRIPT_DIR"/}" ;;
+      esac
       for pattern in "${suite_filters[@]}"; do
         if [[ "$rel" == *"$pattern"* ]]; then
           test_files+=("$f")
@@ -98,7 +104,7 @@ main() {
         fi
       done
     fi
-  done < <(find "$SCRIPT_DIR/cli" -name '*.test.sh' -type f | sort)
+  done < <(find "$SCRIPT_DIR/cli" "$SCRIPT_DIR/harness" -name '*.test.sh' -type f | sort)
 
   if [[ ${#test_files[@]} -eq 0 ]]; then
     log "No test files found."

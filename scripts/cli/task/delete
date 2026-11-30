@@ -78,7 +78,7 @@ collect_subtree() {
     [[ -z "$current" ]] && continue
 
     # Skip if already visited
-    if printf '%s\n' "$seen" | grep -qFx "$current"; then
+    if grep -qFx "$current" <<< "$seen"; then
       continue
     fi
     seen="${seen}${current}"$'\n'
@@ -99,7 +99,7 @@ collect_subtree() {
          ! _task__check_is_project_branch "$sub_id" "$project_prefix"; then
         continue
       fi
-      if ! printf '%s\n' "$seen" | grep -qFx "$sub_id"; then
+      if ! grep -qFx "$sub_id" <<< "$seen"; then
         to_visit="${to_visit}${sub_id}"$'\n'
       fi
     done <<< "$all_subs" || true
