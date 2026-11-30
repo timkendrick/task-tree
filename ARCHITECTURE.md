@@ -19,7 +19,7 @@ lib/vcs/jj.sh                  backend implementation (_jj__*) — the only plac
                                or `git` is invoked
 ```
 
-Utility modules — `ui`, `string`, `format`, `log`, `path`, `frontmatter`, `commit`, `hook`, `lock` — sit beside the
+Utility modules — `platform`, `ui`, `string`, `format`, `log`, `path`, `frontmatter`, `commit`, `hook`, `lock` — sit beside the
 facades. They are callable from any tier and perform no VCS access of their own.
 
 | Tier | May call | May not call |
@@ -41,6 +41,7 @@ directives, in dependency order:
 
 | Module | Responsibility |
 | --- | --- |
+| `platform.sh` | Wrappers for commands whose behavior differs between macOS and Linux: temporary files, in-place file edits, and byte-wise text operations |
 | `ui.sh` | Diagnostic logging, command execution and tracing, editor prompts, interactive selection |
 | `string.sh` | Slugs, slug validation, hex identifiers, timestamps |
 | `format.sh` | Value and display-block formatting shared across commands |
@@ -670,7 +671,33 @@ revert is the user's call, through `undo --key`. For the same reason, a joined c
 canonical-workspace check (§6.4) as a nested one does, and `tt history lock` runs that check once
 before it begins.
 
-## 9. Testing
+## 9. Platform portability
+
+The CLI runs on macOS and on Linux. The two platforms differ in ways that affect shell scripts:
+
+- macOS ships Bash 3.2 and BSD tools. Linux ships Bash 5 and GNU or uutils tools.
+- Some flags differ between the tool families. For example, `mktemp -t NAME` works on macOS and fails on Linux.
+- The locale changes what a character range matches. In a UTF-8 locale on Linux, `[0-9]` matches superscript digits and `[a-z]` matches accented letters. The locale also changes sort order and case mapping.
+
+`lib/platform.sh` holds every operation that depends on these differences. Other modules and
+commands call its helpers instead of the underlying commands. Each helper uses one form that
+behaves the same on both platforms, so no caller checks which platform it runs on.
+
+The text helpers run in the C locale. They compare and count bytes, and their ranges and case
+mapping cover ASCII only. For example, slug generation replaces each accented letter in a title with
+a hyphen on every platform.
+
+Use a platform helper in these cases:
+
+- Create temporary files and directories.
+- Edit a file in place, instead of `sed -i`.
+- Sort lines, convert case, or match a regular expression that contains a character range.
+- Count the bytes in a string.
+- Run `sed` or `awk` on text where the result depends on the locale.
+
+New code must also run on Bash 3.2.
+
+## 10. Testing
 
 Each module and command has a co-located `*.test.sh` suite; `scripts/test` discovers them
 automatically. The backend suite, `lib/vcs/jj.test.sh`, is the load-bearing one: besides covering
