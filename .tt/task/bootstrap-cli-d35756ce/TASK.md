@@ -179,6 +179,7 @@ subtask: [x] task/linux-compatibility-f04b6a5a
 subtask: [x] task/pipefail-grep-race-b8f1ef44
 subtask: [x] task/harness-test-errexit-c59f058a
 subtask: [ ] task/tt-task-move-under-sibling-69c505a0
+subtask: [ ] task/fix-tt-task-checkin-deleted-subtask-b00710c3
 ---
 Implement shell script implementations of all `tt` CLI commands
 
